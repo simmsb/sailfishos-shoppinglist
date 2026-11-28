@@ -21,7 +21,7 @@ use crate::{
     models::{ShoppingListId, ShoppingListWithId},
 };
 
-use super::debug::{DebugReport, NetworkDebug};
+use super::{debug::{DebugReport, NetworkDebug}, shoppinglist};
 use super::local_state::LocalStateMsg;
 use super::shoppinglist::{
     SHOPPING_LIST_GROUP, ShoppingListActor, ShoppingListArgs, ShoppingListMsg,
@@ -186,8 +186,7 @@ impl SyncedStateState {
     async fn spawn_shopping_list(
         &self,
         myself: &ActorRef<SyncedStateMsg>,
-        ticket: Option<DocTicket>,
-        allow_creation: bool,
+        startup_mode: shoppinglist::StartupMode,
     ) -> Result<ActorRef<ShoppingListMsg>> {
         let api = self.api.clone();
 
@@ -197,8 +196,7 @@ impl SyncedStateState {
             ShoppingListArgs {
                 local_state: self.local_db.clone(),
                 api,
-                ticket,
-                allow_creation,
+                startup_mode,
             },
             myself.get_cell(),
         )
@@ -294,7 +292,7 @@ impl SyncedStateActor {
 
         for tracked in tracked_shopping_lists.shopping_lists.values() {
             match state
-                .spawn_shopping_list(&myself, Some(tracked.ticket.clone()), false)
+                .spawn_shopping_list(&myself, shoppinglist::StartupMode::OpenLocallyTracked(tracked.id))
                 .await
             {
                 Ok(actor) => {
@@ -344,10 +342,18 @@ impl SyncedStateActor {
             .get(&id)
             .and_then(|i| i.actor.as_ref())
         {
+            if let Some(ticket) = ticket {
+                call!(existing, |reply| ShoppingListMsg::AddTicket(ticket, reply)).flatten_call()?;
+            }
+
             return Ok(existing.clone());
         }
 
-        let actor = state.spawn_shopping_list(&myself, ticket, false).await?;
+        let startup_mode = match ticket {
+            Some(ticket) => shoppinglist::StartupMode::ImportWithTicket(ticket),
+            None => shoppinglist::StartupMode::OpenLocallyTracked(id),
+        };
+        let actor = state.spawn_shopping_list(&myself, startup_mode).await?;
         state
             .shopping_list_actors
             .insert(id, ChildInfo::new(actor.clone()));
@@ -364,7 +370,7 @@ impl SyncedStateActor {
         state: &mut SyncedStateState,
     ) -> Result<ActorRef<ShoppingListMsg>> {
         let name = name.trim().to_string();
-        let actor = state.spawn_shopping_list(&myself, None, true).await?;
+        let actor = state.spawn_shopping_list(&myself, shoppinglist::StartupMode::CreateNew).await?;
 
         call!(actor, ShoppingListMsg::Rename, name).flatten_call()?;
         let id = call!(actor, ShoppingListMsg::GetId).anyerr()?;
@@ -519,39 +525,35 @@ impl SyncedStateActor {
 
     /// Reopens a shopping list that failed, unless it has been reopened or removed since.
     #[ractor::message(RestartShoppingList { id })]
+    #[tracing::instrument(skip(self, state))]
     async fn restart_shopping_list(
         &self,
         myself: ActorRef<SyncedStateMsg>,
         id: ShoppingListId,
         state: &mut SyncedStateState,
-    ) {
+    ) -> Result<()> {
         if state
             .shopping_list_actors
             .get(&id)
             .is_some_and(|i| i.actor.is_some())
         {
-            return;
+            return Ok(());
         }
 
-        let tracked = call!(state.local_db, LocalStateMsg::GetTrackedShoppingLists).flatten_call();
+        let tracked = call!(state.local_db, LocalStateMsg::GetTrackedShoppingLists).flatten_call()?;
 
-        let Some(tracked) = tracked.ok().and_then(|tracked_shopping_lists| {
-            tracked_shopping_lists.shopping_lists.get(&id).cloned()
-        }) else {
+        if !tracked.shopping_lists.contains_key(&id) {
             tracing::warn!("Shopping list {id} is no longer tracked, not restarting");
             state.shopping_list_actors.swap_remove(&id);
-            return;
-        };
-
-        match state
-            .spawn_shopping_list(&myself, Some(tracked.ticket), false)
-            .await
-        {
-            Ok(actor) => {
-                state.shopping_list_actors.insert(id, ChildInfo::new(actor));
-                state.notify_changed();
-            }
-            Err(err) => tracing::error!("Could not restart shopping list {id}: {err:?}"),
+            return Ok(());
         }
+
+        let actor = state
+            .spawn_shopping_list(&myself, shoppinglist::StartupMode::OpenLocallyTracked(id))
+            .await?;
+        state.shopping_list_actors.insert(id, ChildInfo::new(actor));
+        state.notify_changed();
+
+        Ok(())
     }
 }

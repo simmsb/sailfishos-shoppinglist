@@ -37,9 +37,6 @@ impl std::fmt::Display for ShoppingListId {
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone)]
 pub struct TrackedShoppingList {
     pub id: ShoppingListId,
-    #[serde_as(as = DisplayFromStr)]
-    pub ticket: DocTicket,
-    pub shared: bool,
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone, Default)]

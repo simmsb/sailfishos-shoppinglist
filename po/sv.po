@@ -7,7 +7,6 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: \n"
 "PO-Revision-Date: 2026-11-24 10:16+0100\n"
 "Last-Translator: Åke Engelbrektson <eson@svenskasprakfiler.se>\n"
 "Language-Team: Svenska Språkfiler\n"
@@ -25,41 +24,45 @@ msgstr "En inköpslista med p2p-delning"
 msgid "Debug"
 msgstr "Felsök"
 
-#: qml/pages/CoverPage.qml:16 qml/pages/HomePage.qml:24
-msgid "Shopping lists"
-msgstr "Inköpslistor"
-
 #: qml/pages/DebugStatusPage.qml:59
 msgid "Log"
 msgstr "Logg"
 
-#: qml/pages/HomePage.qml:12
-msgid "List deleted"
-msgstr "Listan borttagen"
+#: qml/pages/HomePage.qml:17
+msgid "Shopping lists"
+msgstr "Inköpslistor"
 
-#: qml/pages/HomePage.qml:29
+#: qml/pages/HomePage.qml:22
 msgid "About"
 msgstr "Om"
 
-#: qml/pages/HomePage.qml:33 qml/pages/ImportDialog.qml:17
+#: qml/pages/HomePage.qml:26 qml/pages/ImportDialog.qml:17
 msgid "Import list"
 msgstr "Importera lista"
 
-#: qml/pages/HomePage.qml:37 qml/pages/HomePage.qml:117
+#: qml/pages/HomePage.qml:30
 msgid "New list"
 msgstr "Ny lista"
 
-#: qml/pages/HomePage.qml:44
+#: qml/pages/HomePage.qml:37
 msgid "No shopping lists"
 msgstr "Inga inköpslistor"
 
-#: qml/pages/HomePage.qml:45
+#: qml/pages/HomePage.qml:38
 msgid "Pull down to create or import a list"
 msgstr "Dra neråt för att skapa eller importer en lista"
 
-#: qml/pages/HomePage.qml:93
+#: qml/pages/HomePage.qml:82
 msgid "<unnamed list>"
 msgstr "<namnlös lista>"
+
+#: qml/pages/HomePage.qml:105
+msgid "List deleted"
+msgstr "Listan borttagen"
+
+#: qml/pages/HomePage.qml:120
+msgid "Set list name"
+msgstr ""
 
 #: qml/pages/ImportDialog.qml:18
 msgid "Import"
@@ -78,7 +81,7 @@ msgid "Share shoppinglist"
 msgstr "Dela inköpslista"
 
 #: qml/pages/SharePage.qml:42 qml/pages/SharePage.qml:89
-#: qml/pages/ShoppingListPage.qml:71
+#: qml/pages/ShoppingListPage.qml:73
 msgid "Share"
 msgstr "Dela"
 
@@ -95,57 +98,59 @@ msgid "Copy link"
 msgstr "Kopiera länk"
 
 #: qml/pages/ShoppingListPage.qml:26
-msgid "Edit item"
+#, fuzzy
+msgid "Editing item"
 msgstr "Redigera vara"
 
-#: qml/pages/ShoppingListPage.qml:36
-msgid "Rename list"
+#: qml/pages/ShoppingListPage.qml:37
+#, fuzzy
+msgid "Renaming list"
 msgstr "Byt namn på listan"
 
-#: qml/pages/ShoppingListPage.qml:57
+#: qml/pages/ShoppingListPage.qml:59
 msgid "Delete list"
 msgstr "Ta bort lista"
 
-#: qml/pages/ShoppingListPage.qml:61
+#: qml/pages/ShoppingListPage.qml:63
 msgid "Clear completed"
 msgstr "Ta bort köpta"
 
-#: qml/pages/ShoppingListPage.qml:65
+#: qml/pages/ShoppingListPage.qml:67
 msgid "Cleared completed items"
 msgstr "Tog bort köpta varor"
 
-#: qml/pages/ShoppingListPage.qml:75
+#: qml/pages/ShoppingListPage.qml:77
 msgid "Rename"
 msgstr "Byt namn"
 
-#: qml/pages/ShoppingListPage.qml:96
+#: qml/pages/ShoppingListPage.qml:98
 msgid "No items yet"
 msgstr "Inga varor ännu"
 
-#: qml/pages/ShoppingListPage.qml:129 qml/pages/ShoppingListPage.qml:206
+#: qml/pages/ShoppingListPage.qml:131 qml/pages/ShoppingListPage.qml:208
 msgid "Edit"
 msgstr "Redigera"
 
-#: qml/pages/ShoppingListPage.qml:133 qml/pages/ShoppingListPage.qml:210
+#: qml/pages/ShoppingListPage.qml:135 qml/pages/ShoppingListPage.qml:212
 msgid "Delete"
 msgstr "Ta bort"
 
-#: qml/pages/ShoppingListPage.qml:140 qml/pages/ShoppingListPage.qml:217
+#: qml/pages/ShoppingListPage.qml:142 qml/pages/ShoppingListPage.qml:219
 msgid "Deleted"
 msgstr "Borttaget"
 
-#: qml/pages/ShoppingListPage.qml:146 qml/pages/ShoppingListPage.qml:223
+#: qml/pages/ShoppingListPage.qml:148 qml/pages/ShoppingListPage.qml:225
 msgid "Added: %1"
 msgstr "Lade till: %1"
 
-#: qml/pages/ShoppingListPage.qml:166 qml/pages/ShoppingListPage.qml:167
+#: qml/pages/ShoppingListPage.qml:168 qml/pages/ShoppingListPage.qml:169
 msgid "New item"
 msgstr "Ny vara"
 
-#: qml/pages/ShoppingListPage.qml:185
+#: qml/pages/ShoppingListPage.qml:187
 msgid "Completed"
 msgstr "Köpt"
 
-#: qml/pages/ShoppingListPage.qml:226
+#: qml/pages/ShoppingListPage.qml:228
 msgid "Completed: %1"
 msgstr "Köpt: %1"

@@ -179,34 +179,18 @@ impl LocalStateActor {
         Ok(state.app.tracked_shopping_lists.clone())
     }
 
-    #[ractor::rpc(PutTrackedShoppingList { id, ticket, was_new, reply })]
+    #[ractor::rpc(PutTrackedShoppingList { id, reply })]
     fn put_tracked_shopping_list(
         &self,
         id: ShoppingListId,
-        ticket: DocTicket,
-        was_new: bool,
         state: &mut LocalState,
     ) -> Result<()> {
-        if let Some(existing) = state.app.tracked_shopping_lists.shopping_lists.get_mut(&id) {
-            existing.ticket = ticket;
-        } else {
-            state.app.tracked_shopping_lists.shopping_lists.insert(
+        state.app.tracked_shopping_lists.shopping_lists.insert(
+            id,
+            TrackedShoppingList {
                 id,
-                TrackedShoppingList {
-                    id,
-                    ticket,
-                    shared: was_new,
-                },
-            );
-        }
-        state.persist()
-    }
-
-    #[ractor::rpc(MarkShared(id, reply))]
-    fn mark_shared(&self, id: ShoppingListId, state: &mut LocalState) -> Result<()> {
-        if let Some(existing) = state.app.tracked_shopping_lists.shopping_lists.get_mut(&id) {
-            existing.shared = true;
-        }
+            },
+        );
         state.persist()
     }
 

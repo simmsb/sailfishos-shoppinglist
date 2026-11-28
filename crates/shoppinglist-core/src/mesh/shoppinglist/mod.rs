@@ -12,7 +12,6 @@ use crate::{
     actor::{
         ActorStats, FlattenCall, HasStats, ShouldMeasureMessage,
         debouncer::{DebouncerActor, DebouncerArgs, DebouncerMsg},
-        tell,
     },
     models::ShoppingListItemIndex,
 };
@@ -36,19 +35,22 @@ struct LiveState {
     doc: iroh_docs::api::Doc,
 }
 
+#[derive(Debug, Clone)]
+pub enum StartupMode {
+    OpenLocallyTracked(ShoppingListId),
+    ImportWithTicket(DocTicket),
+    CreateNew,
+}
+
 pub struct ShoppingListActor;
 
 pub struct ShoppingListArgs {
     pub local_state: ActorRef<LocalStateMsg>,
     pub api: DocsApi,
-    pub ticket: Option<DocTicket>,
-
-    // TODO: probably consolidate ticket + allow_creation into a tri-state for new, open, import
-    pub allow_creation: bool,
+    pub startup_mode: StartupMode,
 }
 
 pub struct ShoppingListState {
-    args: ShoppingListArgs,
     live_state: LiveState,
     stats: ActorStats,
     debouncer: ActorRef<DebouncerMsg<ShoppingListEvent>>,
@@ -91,8 +93,6 @@ impl ShoppingListState {
 
     async fn share(&self) -> Result<String> {
         let doc = self.live_state.doc.clone();
-        let id = self.id();
-
         let ticket = doc
             .share(
                 iroh_docs::api::protocol::ShareMode::Write,
@@ -100,11 +100,6 @@ impl ShoppingListState {
             )
             .await?;
         let url = crate::link::format_sharing_link(&ticket);
-        tell(
-            &self.args.local_state,
-            "mark shopping list shared",
-            move |reply| LocalStateMsg::MarkShared(id, reply),
-        );
         Ok(url)
     }
 
@@ -136,33 +131,27 @@ impl ShoppingListActor {
         let blobs = args.api.blobs.clone();
         let author = args.api.author;
 
-        let (doc, ticket, was_new) = match args.ticket.clone() {
-            Some(ticket) => {
+        let doc = match args.startup_mode {
+            StartupMode::OpenLocallyTracked(id) => {
+                let doc = docs.open(id.id).await?.context("Document unknown")?;
+                let stream = doc.subscribe().await?;
+                let stream = stream.map(|x| x.context("doc event stream"));
+                forward_live_events(stream, myself.clone()).await?;
+                doc
+            }
+            StartupMode::ImportWithTicket(ticket) => {
                 let (doc, stream) = docs.import_and_subscribe(ticket.clone()).await?;
                 let stream = stream.map(|x| x.context("doc event stream"));
                 forward_live_events(stream, myself.clone()).await?;
-                (doc, ticket, false)
+                doc
             }
-            None => {
-                if !args.allow_creation {
-                    return Err(anyerr!(
-                        "Somehow tried to create a new shopping list when not opening a shopping list for creation"
-                    ).into());
-                }
-
+            StartupMode::CreateNew => {
                 let doc = docs.create().await?;
                 let stream = doc.subscribe().await?;
                 let stream = stream.map(|x| x.context("doc event stream"));
 
                 forward_live_events(stream, myself.clone()).await?;
-                let ticket = doc
-                    .share(
-                        iroh_docs::api::protocol::ShareMode::Write,
-                        iroh_docs::api::protocol::AddrInfoOptions::RelayAndAddresses,
-                    )
-                    .await?;
-
-                (doc, ticket, true)
+                doc
             }
         };
 
@@ -176,8 +165,6 @@ impl ShoppingListActor {
         ractor::call!(args.local_state, |reply| {
             LocalStateMsg::PutTrackedShoppingList {
                 id,
-                ticket,
-                was_new,
                 reply,
             }
         })
@@ -202,7 +189,6 @@ impl ShoppingListActor {
         .await?;
 
         Ok(ShoppingListState {
-            args,
             live_state,
             stats: ActorStats::new("shopping-list"),
             debouncer,
@@ -240,6 +226,13 @@ impl ShoppingListActor {
     #[ractor::rpc(GetId(reply))]
     fn get_id(&self, state: &ShoppingListState) -> ShoppingListId {
         state.id()
+    }
+
+    #[ractor::rpc(AddTicket(ticket, reply))]
+    #[tracing::instrument(skip(self, state))]
+    async fn add_ticket(&self, myself: ActorRef<ShoppingListMsg>, ticket: DocTicket, state: &mut ShoppingListState) -> Result<()> {
+        state.live_state.doc.start_sync(ticket.nodes).await?;
+        Ok(())
     }
 
     #[ractor::rpc(GetDebugStatus(reply))]

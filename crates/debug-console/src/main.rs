@@ -144,7 +144,7 @@ impl Console {
         call!(self.synced_state, |reply| {
             SyncedStateMsg::OpenShoppingList {
                 id,
-                ticket: None,
+                startup_mode: shoppinglist_core::mesh::shoppinglist::StartupMode::OpenLocallyTracked(id),
                 reply,
             }
         })
