@@ -23,7 +23,7 @@ A.AboutPageBase {
                 A.ContributionGroup {
                     title: Tr.tr("Swedish")
                     entries: ["Åke Engelbrektson"]
-                },
+                }
             ]
         }
     ]

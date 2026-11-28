@@ -1,7 +1,6 @@
 use chrono::{DateTime, Utc};
 use fracindex::Fracindex;
-use iroh_docs::{DocTicket, NamespaceId};
-use serde_with::DisplayFromStr;
+use iroh_docs::NamespaceId;
 use smallvec::SmallVec;
 use uuid::Uuid;
 

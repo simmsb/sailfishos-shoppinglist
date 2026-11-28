@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use indexmap::IndexMap;
-use iroh_docs::DocTicket;
 use n0_error::{Result, StdResultExt as _};
 use ractor::{ActorProcessingErr, ActorRef};
 
