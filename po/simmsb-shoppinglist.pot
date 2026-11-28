@@ -20,7 +20,15 @@ msgstr ""
 msgid "A shopping list program with p2p sharing"
 msgstr ""
 
-#: qml/pages/AboutPage.qml:27 qml/pages/DebugStatusPage.qml:33
+#: qml/pages/AboutPage.qml:21
+msgid "Translations"
+msgstr ""
+
+#: qml/pages/AboutPage.qml:24
+msgid "Swedish"
+msgstr ""
+
+#: qml/pages/AboutPage.qml:39 qml/pages/DebugStatusPage.qml:33
 msgid "Debug"
 msgstr ""
 

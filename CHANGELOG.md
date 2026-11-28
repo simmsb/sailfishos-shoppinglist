@@ -1,3 +1,8 @@
+# 0.1.4
+
+Swedish translation: @eson57
+Some internal cleanups
+
 # 0.1.3
 
 Updated some wording to make it clear what is happening in the 'new list' and 'rename list' dialogs.

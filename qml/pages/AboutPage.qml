@@ -16,6 +16,18 @@ A.AboutPageBase {
     sourcesUrl: "https://github.com/simmsb/sailfishos-shoppinglist"
     attributions: crateAttributions.attributions
 
+    contributionSections: [
+        A.ContributionSection {
+            title: Tr.tr("Translations")
+            groups: [
+                A.ContributionGroup {
+                    title: Tr.tr("Swedish")
+                    entries: ["Åke Engelbrektson"]
+                },
+            ]
+        }
+    ]
+
     CrateAttributions {
         id: crateAttributions
     }

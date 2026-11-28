@@ -20,7 +20,15 @@ msgstr ""
 msgid "A shopping list program with p2p sharing"
 msgstr "Eine Einkaufsliste mit p2p Synchronisation"
 
-#: qml/pages/AboutPage.qml:27 qml/pages/DebugStatusPage.qml:33
+#: qml/pages/AboutPage.qml:21
+msgid "Translations"
+msgstr ""
+
+#: qml/pages/AboutPage.qml:24
+msgid "Swedish"
+msgstr ""
+
+#: qml/pages/AboutPage.qml:39 qml/pages/DebugStatusPage.qml:33
 msgid "Debug"
 msgstr "Debug"
 
@@ -87,7 +95,8 @@ msgstr "Teilen"
 
 #: qml/pages/SharePage.qml:48
 msgid "Share this list with someone. They'll be able to view and edit it."
-msgstr "Teile diese Liste mit jemandem. Die Person kann sie anschauen und ändern."
+msgstr ""
+"Teile diese Liste mit jemandem. Die Person kann sie anschauen und ändern."
 
 #: qml/pages/SharePage.qml:100
 msgid "Copied"
