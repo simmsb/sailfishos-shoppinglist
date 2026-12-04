@@ -210,17 +210,22 @@ fn generate_crate_attributions() {
                 .is_some_and(|publish| publish.is_empty())
         })
         .map(|krate| {
-            let license = krate
-                .license
-                .as_ref()
-                .unwrap_or_else(|| panic!("{krate}: no license field"));
-            let expression = cargo_about::parse_license_expression(license)
-                .unwrap_or_else(|err| panic!("{krate}: {err}"));
+            let expression = match &krate.license {
+                Some(license) => Some(
+                    cargo_about::parse_license_expression(license)
+                        .unwrap_or_else(|err| panic!("{krate}: {err}")),
+                ),
+                None => {
+                    println!("cargo:warning={krate} has no SPDX license field, attributing it without a license");
+                    None
+                }
+            };
             (krate, expression)
         })
         .map(|(package, expression)| CrateAttribution {
             licenses: expression
-                .requirements()
+                .iter()
+                .flat_map(|expression| expression.requirements())
                 .filter_map(|requirement| requirement.req.license.id())
                 .map(|id| {
                     *spdx_indices.entry(id.name).or_insert_with(|| {
