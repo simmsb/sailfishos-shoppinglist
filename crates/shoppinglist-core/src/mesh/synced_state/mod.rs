@@ -5,6 +5,7 @@ use std::{
 
 use adaptive_backoff::backoff::{Backoff as _, BackoffBuilder as _};
 use indexmap::IndexMap;
+use iroh::SecretKey;
 use iroh_docs::DocTicket;
 use n0_error::{Result, StdResultExt as _, anyerr};
 use n0_future::{BufferedStreamExt, TryStreamExt};
@@ -52,8 +53,10 @@ pub struct DocsApi {
 }
 
 impl DocsApi {
-    pub async fn new(data_dir: Option<&Path>) -> Result<Self> {
-        let endpoint = iroh::Endpoint::bind(iroh::endpoint::presets::N0).await?;
+    pub async fn new(endpoint_secret: SecretKey, data_dir: Option<&Path>) -> Result<Self> {
+        let endpoint = iroh::Endpoint::builder(iroh::endpoint::presets::N0)
+            .secret_key(endpoint_secret)
+            .bind().await?;
         let gossip = iroh_gossip::Gossip::builder().spawn(endpoint.clone());
 
         let (blobs, docs) = match data_dir {
@@ -256,7 +259,9 @@ impl SyncedStateActor {
         myself: ActorRef<SyncedStateMsg>,
         args: SyncedStateArgs,
     ) -> Result<SyncedStateState, ActorProcessingErr> {
-        let api = DocsApi::new(args.data_dir.as_deref()).await?;
+        let endpoint_secret = call!(args.local_db, LocalStateMsg::GetGlobalState).flatten_call()?.endpoint_secret;
+
+        let api = DocsApi::new(endpoint_secret, args.data_dir.as_deref()).await?;
 
         let (event_sender, event_receiver) = broadcast::channel(10);
         let (debouncer, _) = Actor::spawn_linked(

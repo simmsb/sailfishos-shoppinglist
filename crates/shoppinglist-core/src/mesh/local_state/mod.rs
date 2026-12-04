@@ -21,7 +21,9 @@ impl Default for AppState {
             tracked_shopping_lists: models::TrackedShoppingLists {
                 shopping_lists: IndexMap::new(),
             },
-            global_state: models::GlobalState {},
+            global_state: models::GlobalState {
+                endpoint_secret: iroh::SecretKey::generate(),
+            },
         }
     }
 }

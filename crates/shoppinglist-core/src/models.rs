@@ -6,8 +6,11 @@ use uuid::Uuid;
 
 use crate::mesh::shoppinglist::store::ShoppingList;
 
-#[derive(Debug, serde::Serialize, serde::Deserialize, Clone, Default)]
-pub struct GlobalState {}
+#[derive(Debug, serde::Serialize, serde::Deserialize, Clone)]
+pub struct GlobalState {
+    #[serde(default = "iroh::SecretKey::generate")]
+    pub endpoint_secret: iroh::SecretKey,
+}
 
 #[derive(serde::Serialize, serde::Deserialize, Copy, Clone, PartialEq, Eq, Hash)]
 pub struct ShoppingListId {
