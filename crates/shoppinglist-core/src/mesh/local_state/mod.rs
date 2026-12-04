@@ -181,17 +181,12 @@ impl LocalStateActor {
     }
 
     #[ractor::rpc(PutTrackedShoppingList { id, reply })]
-    fn put_tracked_shopping_list(
-        &self,
-        id: ShoppingListId,
-        state: &mut LocalState,
-    ) -> Result<()> {
-        state.app.tracked_shopping_lists.shopping_lists.insert(
-            id,
-            TrackedShoppingList {
-                id,
-            },
-        );
+    fn put_tracked_shopping_list(&self, id: ShoppingListId, state: &mut LocalState) -> Result<()> {
+        state
+            .app
+            .tracked_shopping_lists
+            .shopping_lists
+            .insert(id, TrackedShoppingList { id });
         state.persist()
     }
 

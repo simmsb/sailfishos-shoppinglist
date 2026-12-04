@@ -167,10 +167,7 @@ impl ShoppingListActor {
         // we'll use this to open the document the next time the application
         // starts up.
         ractor::call!(args.local_state, |reply| {
-            LocalStateMsg::PutTrackedShoppingList {
-                id,
-                reply,
-            }
+            LocalStateMsg::PutTrackedShoppingList { id, reply }
         })
         .flatten_call()?;
 
@@ -241,7 +238,12 @@ impl ShoppingListActor {
 
     #[ractor::rpc(AddTicket(ticket, reply))]
     #[tracing::instrument(skip(self, state))]
-    async fn add_ticket(&self, myself: ActorRef<ShoppingListMsg>, ticket: DocTicket, state: &mut ShoppingListState) -> Result<()> {
+    async fn add_ticket(
+        &self,
+        myself: ActorRef<ShoppingListMsg>,
+        ticket: DocTicket,
+        state: &mut ShoppingListState,
+    ) -> Result<()> {
         state.live_state.doc.start_sync(ticket.nodes).await?;
         Ok(())
     }

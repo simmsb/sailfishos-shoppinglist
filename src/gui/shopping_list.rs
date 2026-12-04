@@ -376,9 +376,7 @@ impl ShoppingListModel {
         // into the input is to paste.
 
         let names = names.to_string();
-        let names = names
-            .trim()
-            .lines();
+        let names = names.trim().lines();
 
         let mut index_to_place_below = self.incomplete_items.last().map(|item| item.index.index());
 

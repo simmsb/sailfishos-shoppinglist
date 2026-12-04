@@ -22,11 +22,14 @@ use crate::{
     models::{ShoppingListId, ShoppingListWithId},
 };
 
-use super::{debug::{DebugReport, NetworkDebug}, shoppinglist};
 use super::local_state::LocalStateMsg;
 use super::shoppinglist::{
     SHOPPING_LIST_GROUP, ShoppingListActor, ShoppingListArgs, ShoppingListMsg,
     commands::ShoppingListEvent,
+};
+use super::{
+    debug::{DebugReport, NetworkDebug},
+    shoppinglist,
 };
 
 fn data_subdir(root: &std::path::Path, name: &str) -> Result<PathBuf> {
@@ -54,7 +57,10 @@ pub struct DocsApi {
 
 impl DocsApi {
     pub async fn new(endpoint_secret: SecretKey, data_dir: Option<&Path>) -> Result<Self> {
-        tracing::info!("Starting iroh with public key: {}", endpoint_secret.public());
+        tracing::info!(
+            "Starting iroh with public key: {}",
+            endpoint_secret.public()
+        );
 
         let endpoint = iroh::Endpoint::builder(iroh::endpoint::presets::N0)
             .secret_key(endpoint_secret)
@@ -261,7 +267,9 @@ impl SyncedStateActor {
         myself: ActorRef<SyncedStateMsg>,
         args: SyncedStateArgs,
     ) -> Result<SyncedStateState, ActorProcessingErr> {
-        let endpoint_secret = call!(args.local_db, LocalStateMsg::GetGlobalState).flatten_call()?.endpoint_secret;
+        let endpoint_secret = call!(args.local_db, LocalStateMsg::GetGlobalState)
+            .flatten_call()?
+            .endpoint_secret;
 
         let api = DocsApi::new(endpoint_secret, args.data_dir.as_deref()).await?;
 
@@ -299,7 +307,10 @@ impl SyncedStateActor {
 
         for tracked in tracked_shopping_lists.shopping_lists.values() {
             match state
-                .spawn_shopping_list(&myself, shoppinglist::StartupMode::OpenLocallyTracked(tracked.id))
+                .spawn_shopping_list(
+                    &myself,
+                    shoppinglist::StartupMode::OpenLocallyTracked(tracked.id),
+                )
                 .await
             {
                 Ok(actor) => {
@@ -350,7 +361,8 @@ impl SyncedStateActor {
             .and_then(|i| i.actor.as_ref())
         {
             if let Some(ticket) = ticket {
-                call!(existing, |reply| ShoppingListMsg::AddTicket(ticket, reply)).flatten_call()?;
+                call!(existing, |reply| ShoppingListMsg::AddTicket(ticket, reply))
+                    .flatten_call()?;
             }
 
             return Ok(existing.clone());
@@ -377,7 +389,9 @@ impl SyncedStateActor {
         state: &mut SyncedStateState,
     ) -> Result<ActorRef<ShoppingListMsg>> {
         let name = name.trim().to_string();
-        let actor = state.spawn_shopping_list(&myself, shoppinglist::StartupMode::CreateNew).await?;
+        let actor = state
+            .spawn_shopping_list(&myself, shoppinglist::StartupMode::CreateNew)
+            .await?;
 
         call!(actor, ShoppingListMsg::Rename, name).flatten_call()?;
         let id = call!(actor, ShoppingListMsg::GetId).anyerr()?;
@@ -547,7 +561,8 @@ impl SyncedStateActor {
             return Ok(());
         }
 
-        let tracked = call!(state.local_db, LocalStateMsg::GetTrackedShoppingLists).flatten_call()?;
+        let tracked =
+            call!(state.local_db, LocalStateMsg::GetTrackedShoppingLists).flatten_call()?;
 
         if !tracked.shopping_lists.contains_key(&id) {
             tracing::warn!("Shopping list {id} is no longer tracked, not restarting");
