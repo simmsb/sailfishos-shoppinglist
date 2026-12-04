@@ -5,7 +5,10 @@ use std::cell::{Cell, RefCell};
 use std::pin::Pin;
 use std::sync::Arc;
 
-use shoppinglist_core::mesh::{local_state::LocalStateMsg, synced_state::SyncedStateMsg};
+use shoppinglist_core::mesh::{
+    application_state::ApplicationStateMsg, local_state::LocalStateMsg,
+    synced_state::SyncedStateMsg,
+};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -43,16 +46,19 @@ pub use qobject::ActorRegistry;
 pub struct Actors {
     pub local_state: ActorRef<LocalStateMsg>,
     pub synced_state: ActorRef<SyncedStateMsg>,
+    pub app_state: ActorRef<ApplicationStateMsg>,
 }
 
 impl Actors {
     pub fn new(
         local_state: ActorRef<LocalStateMsg>,
         synced_state: ActorRef<SyncedStateMsg>,
+        app_state: ActorRef<ApplicationStateMsg>,
     ) -> Self {
         Self {
             local_state,
             synced_state,
+            app_state,
         }
     }
 }
@@ -106,6 +112,9 @@ impl ActorRegistry {
                 .await
             {
                 tracing::warn!("Local state did not stop cleanly: {err:?}");
+            }
+            if let Err(err) = actors.app_state.get_cell().stop_and_wait(None, None).await {
+                tracing::warn!("Application state did not stop cleanly: {err:?}");
             }
         });
     }

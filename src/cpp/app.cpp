@@ -4,6 +4,7 @@
 #include <QtQml/QtQml>
 
 #include "sailfishos-shoppinglist/src/actor/registry.cxxqt.h"
+#include "sailfishos-shoppinglist/src/gui/application_state.cxxqt.h"
 #include "sailfishos-shoppinglist/src/gui/debug_status.cxxqt.h"
 #include "sailfishos-shoppinglist/src/gui/home.cxxqt.h"
 #include "sailfishos-shoppinglist/src/gui/shopping_list.cxxqt.h"
@@ -27,6 +28,8 @@ registerQmlTypes()
     "ShoppingList", 1, 0, "ShoppingListsModel");
   qmlRegisterType<ShoppingListModel>("ShoppingList", 1, 0, "ShoppingListModel");
   qmlRegisterType<DebugStatusModel>("ShoppingList", 1, 0, "DebugStatusModel");
+  qmlRegisterType<ApplicationStateModel>(
+    "ShoppingList", 1, 0, "ApplicationStateModel");
 
   qmlRegisterType<ActorRegistry>();
   qmlRegisterType<HomeListModel>();

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use iroh_docs::{DocTicket, engine::LiveEvent};
-use n0_error::{Result, StackResultExt, anyerr};
+use n0_error::{Result, StackResultExt, StdResultExt as _, anyerr};
 use n0_future::StreamExt as _;
 use ractor::{Actor, ActorCell, ActorProcessingErr, ActorRef, SupervisionEvent};
 use ractor_actors::streams::spawn_stream_pump;
@@ -23,7 +23,9 @@ use self::{
     store::{ShoppingList, ShoppingListDB},
 };
 
-use super::{local_state::LocalStateMsg, synced_state::DocsApi};
+use super::{
+    application_state::ApplicationStateMsg, local_state::LocalStateMsg, synced_state::DocsApi,
+};
 
 pub mod commands;
 pub mod store;
@@ -48,12 +50,14 @@ pub struct ShoppingListActor;
 
 pub struct ShoppingListArgs {
     pub local_state: ActorRef<LocalStateMsg>,
+    pub app_state: ActorRef<ApplicationStateMsg>,
     pub api: DocsApi,
     pub startup_mode: StartupMode,
 }
 
 pub struct ShoppingListState {
     live_state: LiveState,
+    app_state: ActorRef<ApplicationStateMsg>,
     stats: ActorStats,
     debouncer: ActorRef<DebouncerMsg<ShoppingListEvent>>,
     event_receiver: broadcast::Receiver<ShoppingListEvent>,
@@ -191,6 +195,7 @@ impl ShoppingListActor {
 
         Ok(ShoppingListState {
             live_state,
+            app_state: args.app_state,
             stats: ActorStats::new("shopping-list"),
             debouncer,
             event_receiver,
@@ -232,6 +237,12 @@ impl ShoppingListActor {
     #[ractor::message(Resync)]
     #[tracing::instrument(skip(self, state))]
     async fn resync(&self, state: &ShoppingListState) -> Result<()> {
+        let is_active =
+            ractor::call!(state.app_state, ApplicationStateMsg::GetIsActive).anyerr()?;
+        if !is_active {
+            tracing::trace!("Skipping resync while the application is inactive");
+            return Ok(());
+        }
         state.live_state.doc.start_sync(vec![]).await?;
         Ok(())
     }

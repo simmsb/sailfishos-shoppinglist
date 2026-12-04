@@ -27,6 +27,11 @@ ApplicationWindow {
         }
     }
 
+    ApplicationStateModel {
+        registry: ActorRegistry
+        active: Qt.application.state === Qt.ApplicationActive
+    }
+
     ShoppingListsModel {
         id: shoppingListsModel
         registry: ActorRegistry

@@ -12,6 +12,7 @@ use tracing_subscriber::{
 use shoppinglist_core::{
     actor::Instrumented,
     mesh::{
+        application_state::{ApplicationStateActor, ApplicationStateArgs},
         local_state::{LocalStateActor, LocalStateArgs},
         synced_state::{SyncedStateActor, SyncedStateArgs},
     },
@@ -168,14 +169,21 @@ fn create_actor_registry() -> cxx::UniquePtr<ActorRegistry> {
     let (local_state, _) =
         ActorRuntime::spawn_instant(None, Instrumented(LocalStateActor), local_args)
             .expect("Starting local state actor");
+    let (app_state, _) = ActorRuntime::spawn_instant(
+        None,
+        Instrumented(ApplicationStateActor),
+        ApplicationStateArgs { is_active: true },
+    )
+    .expect("Starting application state actor");
     let synced_args = SyncedStateArgs {
         local_db: local_state.clone(),
+        app_state: app_state.clone(),
         data_dir: Some(identity::data_dir().expect("Finding data directory")),
     };
     let (synced_state, _) =
         ActorRuntime::spawn_instant(None, Instrumented(SyncedStateActor), synced_args)
             .expect("Starting synced state actor");
-    let actors = Actors::new(local_state, synced_state);
+    let actors = Actors::new(local_state, synced_state, app_state);
 
     wire_core_actors(&actors).unwrap();
 

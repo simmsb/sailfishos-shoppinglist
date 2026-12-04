@@ -12,6 +12,7 @@ use ractor::{Actor, ActorRef, call};
 use shoppinglist_core::{
     actor::Instrumented,
     mesh::{
+        application_state::{ApplicationStateActor, ApplicationStateArgs},
         local_state::{LocalStateActor, LocalStateArgs},
         synced_state::{SyncedStateActor, SyncedStateArgs, SyncedStateMsg},
     },
@@ -57,11 +58,19 @@ async fn main() -> Result<()> {
     )
     .await
     .map_err(|err| anyerr!("Could not start local state: {err}"))?;
+    let (app_state, _) = Actor::spawn(
+        None,
+        Instrumented(ApplicationStateActor),
+        ApplicationStateArgs { is_active: true },
+    )
+    .await
+    .map_err(|err| anyerr!("Could not start application state: {err}"))?;
     let (synced_state, _) = Actor::spawn(
         None,
         Instrumented(SyncedStateActor),
         SyncedStateArgs {
             local_db: local_state.clone(),
+            app_state,
             data_dir,
         },
     )

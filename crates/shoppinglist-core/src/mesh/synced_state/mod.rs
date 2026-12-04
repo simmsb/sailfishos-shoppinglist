@@ -22,6 +22,7 @@ use crate::{
     models::{ShoppingListId, ShoppingListWithId},
 };
 
+use super::application_state::ApplicationStateMsg;
 use super::local_state::LocalStateMsg;
 use super::shoppinglist::{
     SHOPPING_LIST_GROUP, ShoppingListActor, ShoppingListArgs, ShoppingListMsg,
@@ -153,6 +154,7 @@ pub struct SyncedStateActor;
 
 pub struct SyncedStateArgs {
     pub local_db: ActorRef<LocalStateMsg>,
+    pub app_state: ActorRef<ApplicationStateMsg>,
     pub data_dir: Option<PathBuf>,
 }
 
@@ -181,6 +183,7 @@ impl ChildInfo {
 pub struct SyncedStateState {
     api: DocsApi,
     local_db: ActorRef<LocalStateMsg>,
+    app_state: ActorRef<ApplicationStateMsg>,
 
     debouncer: ActorRef<DebouncerMsg<SyncedStateEvent>>,
     event_receiver: broadcast::Receiver<SyncedStateEvent>,
@@ -218,6 +221,7 @@ impl SyncedStateState {
             Instrumented(ShoppingListActor),
             ShoppingListArgs {
                 local_state: self.local_db.clone(),
+                app_state: self.app_state.clone(),
                 api,
                 startup_mode,
             },
@@ -302,6 +306,7 @@ impl SyncedStateActor {
         Ok(SyncedStateState {
             api,
             local_db: args.local_db,
+            app_state: args.app_state,
             event_receiver,
             debouncer,
             shopping_list_actors: IndexMap::new(),

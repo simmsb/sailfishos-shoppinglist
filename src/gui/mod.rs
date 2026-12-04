@@ -1,3 +1,4 @@
+mod application_state;
 mod debug_status;
 mod home;
 mod shopping_list;
