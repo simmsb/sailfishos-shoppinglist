@@ -36,3 +36,4 @@ postcard = "1.2.0"
 bilrost = { version = "0.1016.3", default-features = false, features = ["std", "chrono", "derive", "detailed-errors", "auto-optimize", "smallvec"] }
 fracindex = { version = "0.4.1", features = ["jitter"] }
 smallvec = { version = "1.16.6", features = ["serde"] }
+iroh-mdns-peer-lookup = "0.1.2"

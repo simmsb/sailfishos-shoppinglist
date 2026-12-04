@@ -62,9 +62,21 @@ impl DocsApi {
             endpoint_secret.public()
         );
 
+        let mdns = iroh_mdns_peer_lookup::lookup(
+            iroh_mdns_peer_lookup::Options::new().announce(true).build(),
+        )
+        .await?;
+
         let endpoint = iroh::Endpoint::builder(iroh::endpoint::presets::N0)
+            .address_lookup(mdns)
             .secret_key(endpoint_secret)
-            .bind().await?;
+            .bind()
+            .await?;
+
+        if let Err(_err) = tokio::time::timeout(Duration::from_secs(1), endpoint.online()).await {
+            tracing::debug!("Iroh endpoint did not come online after 1s");
+        }
+
         let gossip = iroh_gossip::Gossip::builder().spawn(endpoint.clone());
 
         let (blobs, docs) = match data_dir {
