@@ -9,8 +9,12 @@ publish = false
 shoppinglist-core = { path = "../shoppinglist-core" }
 n0-error = { version = "1.0.3", features = ["anyhow"] }
 ractor = { version = "0.16", features = ["actor-macros", "message_span_propogation"] }
-tokio = { version = "1", features = ["io-std", "io-util", "macros", "rt-multi-thread", "signal", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3", features = ["chrono", "env-filter", "fmt", "registry"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 chrono = "0.4.45"
+ratatui = { version = "0.30.2", features = ["crossterm", "unstable-rendered-line-info"] }
+futures = "0.3.34"
+fracindex = { version = "0.4.1", features = ["jitter"] }
+crossterm = { version = "0.29", features = ["event-stream", "osc52"] }
