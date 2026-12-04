@@ -24,15 +24,15 @@ qt-i18n = { path = "crates/qt-i18n" }
 shoppinglist-core = { path = "crates/shoppinglist-core" }
 cxx = "1"
 cxx-qt = "0.10"
-cxx-qt-lib = { version = "0.10", features = ["chrono", "serde"] }
+cxx-qt-lib = "0.10"
 gettext-rs = { version = "0.8", features = ["gettext-system"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "chrono"] }
 sailors = { path = "vendor/sailors" }
-tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
 etcetera = "0.11"
 serde = { version = "1.0.229", features = ["derive"] }
-uuid = { version = "1.29.3", features = ["serde", "v4"] }
+uuid = { version = "1.29.3", features = ["v4"] }
 n0-error = { version = "1.0.3", features = ["anyhow"] }
 chrono = "0.4.45"
 tokio-stream = { version = "0.1.19", features = ["sync"] }
