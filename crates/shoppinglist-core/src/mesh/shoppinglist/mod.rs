@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use chrono::{DateTime, Utc};
 use iroh_docs::{DocTicket, engine::LiveEvent};
 use n0_error::{Result, StackResultExt, anyerr};
@@ -157,6 +159,8 @@ impl ShoppingListActor {
 
         doc.start_sync(vec![]).await?;
 
+        myself.send_interval(Duration::from_mins(1), || ShoppingListMsg::Resync);
+
         let id: ShoppingListId = doc.id().into();
 
         // Tell the local state to track the ticket. This is a bit funky as
@@ -226,6 +230,13 @@ impl ShoppingListActor {
     #[ractor::rpc(GetId(reply))]
     fn get_id(&self, state: &ShoppingListState) -> ShoppingListId {
         state.id()
+    }
+
+    #[ractor::message(Resync)]
+    #[tracing::instrument(skip(self, state))]
+    async fn resync(&self, state: &ShoppingListState) -> Result<()> {
+        state.live_state.doc.start_sync(vec![]).await?;
+        Ok(())
     }
 
     #[ractor::rpc(AddTicket(ticket, reply))]

@@ -54,6 +54,8 @@ pub struct DocsApi {
 
 impl DocsApi {
     pub async fn new(endpoint_secret: SecretKey, data_dir: Option<&Path>) -> Result<Self> {
+        tracing::info!("Starting iroh with public key: {}", endpoint_secret.public());
+
         let endpoint = iroh::Endpoint::builder(iroh::endpoint::presets::N0)
             .secret_key(endpoint_secret)
             .bind().await?;
