@@ -74,10 +74,6 @@ impl DocsApi {
             .bind()
             .await?;
 
-        if let Err(_err) = tokio::time::timeout(Duration::from_secs(1), endpoint.online()).await {
-            tracing::debug!("Iroh endpoint did not come online after 1s");
-        }
-
         let gossip = iroh_gossip::Gossip::builder().spawn(endpoint.clone());
 
         let (blobs, docs) = match data_dir {

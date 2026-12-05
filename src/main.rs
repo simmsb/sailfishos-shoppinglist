@@ -94,6 +94,11 @@ async fn forward_to_running_instance(url: Option<&str>) -> bool {
 }
 
 fn main() {
+    unsafe {
+        // no idea if this helps?
+        std::env::remove_var("QML_DISABLE_DISK_CACHE");
+    }
+
     let filter = EnvFilter::builder().parse_lossy(format!(
         "error,{}=trace,iroh_docs=info,shoppinglist_core=info,{}",
         env!("CARGO_CRATE_NAME"),
