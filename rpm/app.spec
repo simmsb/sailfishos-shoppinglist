@@ -73,7 +73,10 @@ rsvg-convert -w 256 -h 256 \
     -o %{buildroot}%{datadir}/qml/images/%{name}.png
 
 mkdir -p %{buildroot}%{_datadir}/applications
+dbus_interface=$(echo '%{org_name}.%{app_name}' | tr - _)
+dbus_path=/$(echo "$dbus_interface" | tr . /)
 sed -e 's/@APPLICATION@/%{app_name}/g' -e 's/@ORGANIZATION@/%{org_name}/g' \
+    -e "s|@DBUS_INTERFACE@|$dbus_interface|g" -e "s|@DBUS_PATH@|$dbus_path|g" \
     %{project_root}/rpm/app.desktop.in \
     > %{buildroot}%{_datadir}/applications/%{name}.desktop
 

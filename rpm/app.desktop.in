@@ -4,11 +4,11 @@ Type=Application
 X-Nemo-Application-Type=silica-qt5
 Name=Shopping List
 Icon=@APPLICATION@
-Exec=@APPLICATION@ %u
+Exec=@APPLICATION@
 MimeType=x-scheme-handler/shoppinglist;
-# The launcher would otherwise just raise the running window and drop the link.
-# A second process is started instead, which forwards the link over D-Bus and exits.
-X-Nemo-Single-Instance=no
+X-Maemo-Service=@ORGANIZATION@.@APPLICATION@
+X-Maemo-Object-Path=@DBUS_PATH@
+X-Maemo-Method=@DBUS_INTERFACE@.openUrl
 
 # [X-HarbourBackup]
 # BackupPathList=
@@ -17,3 +17,4 @@ X-Nemo-Single-Instance=no
 Permissions=Internet;AppLaunch
 OrganizationName=@ORGANIZATION@
 ApplicationName=@APPLICATION@
+ExecDBus=@APPLICATION@

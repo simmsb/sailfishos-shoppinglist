@@ -12,12 +12,8 @@ pub const DBUS_NAME: &str = concat!(
     env!("SAILJAIL_APPLICATION")
 );
 
-pub fn dbus_interface() -> String {
-    DBUS_NAME.replace('-', "_")
-}
-
 pub fn dbus_path() -> String {
-    format!("/{}", dbus_interface().replace('.', "/"))
+    format!("/{}", DBUS_NAME.replace('-', "_").replace('.', "/"))
 }
 
 fn app_dir(base: PathBuf) -> Result<PathBuf> {

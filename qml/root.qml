@@ -53,7 +53,7 @@ ApplicationWindow {
     // This is a bit funky. If the app is launched with a share url, we store
     // the url in the Qt UI to then invoke the same `importLink` method that the
     // dbus interface uses.
-    property string launchLink: LaunchUrl
+    property string launchLink: ""
 
     function importLaunchLink() {
         if (!shoppingListsModel.ready || launchLink.length === 0)
@@ -87,11 +87,13 @@ ApplicationWindow {
         iface: DBusName.replace(/-/g, "_")
         bus: DBus.SessionBus
 
-        function openLink(url) {
-            console.log("openLink called with", url)
+        function openUrl(urls) {
+            console.log("openUrl called with", urls)
             window.activate()
-            if (url && url.length > 0)
-                shoppingListsModel.importLink(url)
+            if (urls && urls.length > 0 && urls[0].length > 0) {
+                window.launchLink = urls[0]
+                window.importLaunchLink()
+            }
         }
     }
 }

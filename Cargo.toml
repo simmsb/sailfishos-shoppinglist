@@ -36,7 +36,6 @@ uuid = { version = "1.29.3", features = ["v4"] }
 n0-error = { version = "1.0.3", features = ["anyhow"] }
 chrono = "0.4.45"
 tokio-stream = { version = "0.1.19", features = ["sync"] }
-zbus = { version = "6.3", features = ["tokio"] }
 serde_json = "1.0.154"
 ractor = { version = "0.16", features = ["actor-macros", "message_span_propogation"] }
 itertools = "0.15.0"
