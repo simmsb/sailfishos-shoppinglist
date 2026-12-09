@@ -68,10 +68,6 @@ msgstr ""
 msgid "List deleted"
 msgstr ""
 
-#: qml/pages/HomePage.qml:120
-msgid "Set list name"
-msgstr ""
-
 #: qml/pages/ImportDialog.qml:18
 msgid "Import"
 msgstr ""
@@ -159,4 +155,8 @@ msgstr ""
 
 #: qml/pages/ShoppingListPage.qml:228
 msgid "Completed: %1"
+msgstr ""
+
+#: qml/root.qml:64
+msgid "Set list name"
 msgstr ""

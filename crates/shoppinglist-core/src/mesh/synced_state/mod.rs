@@ -393,20 +393,17 @@ impl SyncedStateActor {
         Ok(actor)
     }
 
-    #[ractor::rpc(CreateShoppingList(name, reply))]
+    #[ractor::rpc(CreateShoppingList(reply))]
     #[tracing::instrument(skip(self, state))]
     async fn create_shopping_list(
         &self,
         myself: ActorRef<SyncedStateMsg>,
-        name: String,
         state: &mut SyncedStateState,
     ) -> Result<ActorRef<ShoppingListMsg>> {
-        let name = name.trim().to_string();
         let actor = state
             .spawn_shopping_list(&myself, shoppinglist::StartupMode::CreateNew)
             .await?;
 
-        call!(actor, ShoppingListMsg::Rename, name).flatten_call()?;
         let id = call!(actor, ShoppingListMsg::GetId).anyerr()?;
         state
             .shopping_list_actors
@@ -422,6 +419,23 @@ impl SyncedStateActor {
             tracing::info!("Synced state notify changed: {event:?}");
             state.notify_changed();
         }
+    }
+
+    #[ractor::rpc(RenameShoppingList(id, name, reply))]
+    #[tracing::instrument(skip(self, state))]
+    async fn rename_shopping_list(
+        &self,
+        myself: ActorRef<SyncedStateMsg>,
+        id: ShoppingListId,
+        name: String,
+        state: &mut SyncedStateState,
+    ) -> Result<()> {
+        let list = self.open_shopping_list(myself, id, None, state).await?;
+
+        call!(list, ShoppingListMsg::Rename, name).flatten_call()?;
+
+        state.notify_changed();
+        Ok(())
     }
 
     #[ractor::rpc(RemoveShoppingList(id, reply))]

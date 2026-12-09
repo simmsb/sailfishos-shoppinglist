@@ -160,7 +160,14 @@ pub mod qobject {
     #[auto_cxx_name]
     unsafe extern "RustQt" {
         #[qinvokable]
-        fn create_shopping_list(self: Pin<&mut ShoppingListsModel>, name: &QString);
+        fn create_shopping_list(self: Pin<&mut ShoppingListsModel>);
+
+        #[qinvokable]
+        /// Set the name of a shopping list. This is intended to be used in the
+        /// list creation flow, where we preemptively create a list with no name
+        /// as the naming dialog is entered, so that when it completes the list
+        /// already exists.
+        fn name_shopping_list(self: Pin<&mut ShoppingListsModel>, id: &QString, name: &QString);
 
         #[qinvokable]
         fn remove_shopping_list(self: Pin<&mut ShoppingListsModel>, id: &QString);
@@ -170,6 +177,9 @@ pub mod qobject {
 
         #[qsignal]
         fn open(self: Pin<&mut ShoppingListsModel>, shopping_list_id: QString);
+
+        #[qsignal]
+        fn trigger_first_time_rename(self: Pin<&mut ShoppingListsModel>, shopping_list_id: QString);
     }
 }
 
@@ -272,25 +282,39 @@ impl ShoppingListsModel {
     }
 
     #[with_executor]
-    fn create_shopping_list(self: Pin<&mut Self>, name: &QString) {
+    fn create_shopping_list(self: Pin<&mut Self>) {
         let model = self.model_ref();
         let synced = self.synced();
-        let name = name.to_string();
 
         tokio::task::spawn_local(async move {
             let result: Result<_, AnyError> = async {
                 let shopping_list =
-                    call!(synced, SyncedStateMsg::CreateShoppingList, name).flatten_call()?;
+                    call!(synced, SyncedStateMsg::CreateShoppingList).flatten_call()?;
                 call!(shopping_list, ShoppingListMsg::GetId).anyerr()
             }
             .await;
 
             match result {
                 Ok(id) => {
-                    model.with(|model| model.finish_open(id));
+                    model.with(|model| model.do_trigger_first_time_rename(id));
                 }
                 Err(err) => tracing::warn!("Failed to create shopping list: {err:?}"),
             }
+        });
+    }
+
+    #[with_executor]
+    fn name_shopping_list(self: Pin<&mut Self>, id: &QString, name: &QString) {
+        let id = match serde_json::from_str(id.to_string().trim()) {
+            Ok(id) => id,
+            Err(err) => {
+                tracing::warn!("Failed to decode shopping list id: {err:?}");
+                return;
+            }
+        };
+        let name = name.to_string();
+        tell(&self.synced(), "Renaming shopping list", move |reply| {
+            SyncedStateMsg::RenameShoppingList(id, name, reply)
         });
     }
 
@@ -346,6 +370,12 @@ impl ShoppingListsModel {
         let id_as_string = serde_json::to_string(&id).unwrap();
         self.as_mut().open(QString::from(&id_as_string));
         self.refresh();
+    }
+
+    fn do_trigger_first_time_rename(mut self: Pin<&mut Self>, id: ShoppingListId) {
+        let id_as_string = serde_json::to_string(&id).unwrap();
+        self.as_mut()
+            .trigger_first_time_rename(QString::from(&id_as_string));
     }
 }
 

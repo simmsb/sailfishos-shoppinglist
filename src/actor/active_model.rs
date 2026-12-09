@@ -103,7 +103,6 @@ impl<T: 'static> ActiveModel<T> {
 pub trait ActiveModelObject: ActorWiringModel {
     fn active_model(&self) -> &ActiveModel<Self>;
     fn active_model_mut(self: Pin<&mut Self>) -> &mut ActiveModel<Self>;
-    fn emit_ready_changed(self: Pin<&mut Self>);
 }
 
 pub fn set_registry<T: ActiveModelObject>(mut model: Pin<&mut T>, registry: *mut ActorRegistry) {
@@ -129,5 +128,4 @@ pub fn set_registry<T: ActiveModelObject>(mut model: Pin<&mut T>, registry: *mut
 fn reinit<T: ActiveModelObject>(mut model: Pin<&mut T>, actors: Arc<Actors>) {
     model.as_mut().connect_actors(actors);
     model.as_mut().active_model_mut().ready = true;
-    model.emit_ready_changed();
 }

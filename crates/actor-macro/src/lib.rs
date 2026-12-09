@@ -85,10 +85,6 @@ pub fn active_model(attr: TokenStream, input: TokenStream) -> TokenStream {
             ) -> &mut crate::actor::ActiveModel<Self> {
                 &mut ::cxx_qt::CxxQtType::rust_mut(self).get_mut()._active_model
             }
-
-            fn emit_ready_changed(self: ::core::pin::Pin<&mut Self>) {
-                self.ready_changed();
-            }
         }
 
         #[allow(dead_code)]

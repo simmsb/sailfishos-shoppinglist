@@ -116,14 +116,20 @@ Page {
     }
 
     function createShoppingList() {
-        var dialog = pageStack.push(Qt.resolvedUrl("NameDialog.qml"), {
-            "titleText": Tr.tr("Set list name"),
-            "initialText": "",
-            "label": "Name"
-        })
-        dialog.nameAccepted.connect(function(name) {
-            shoppingLists.createShoppingList(name)
-        })
+        // I'm not sure if I like this. To have a 'nice' animation when creating
+        // a new list, we create the list preemptively by calling this method on
+        // the model, which will create the list, then invoke the
+        // `triggerFirstTimeRename` signal in root.qml.
+        //
+        // `root.qml` then handles setting up the renaming dialog. Which if
+        // cancelled deletes the list, and if accepted just sends a rename
+        // message and immediately opens the list.
+        //
+        // I suppose this is okay, but I'd prefer it if the code could live
+        // here, instead of in root.qml. One option I guess is to use two
+        // ShoppingListModels, one for the homepage and one for the cover, but
+        // that also feels a bit bad?
+        shoppingLists.createShoppingList()
     }
 
     function importShoppingList() {

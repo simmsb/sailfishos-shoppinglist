@@ -68,10 +68,6 @@ msgstr "<Unbennante Liste>"
 msgid "List deleted"
 msgstr "Liste gelöscht"
 
-#: qml/pages/HomePage.qml:120
-msgid "Set list name"
-msgstr ""
-
 #: qml/pages/ImportDialog.qml:18
 msgid "Import"
 msgstr "Importieren"
@@ -161,3 +157,7 @@ msgstr "Abgehakt"
 #: qml/pages/ShoppingListPage.qml:228
 msgid "Completed: %1"
 msgstr "Abgehakt am: %1"
+
+#: qml/root.qml:64
+msgid "Set list name"
+msgstr ""

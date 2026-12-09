@@ -9,7 +9,6 @@ ApplicationWindow {
     id: window
 
     property Item homePageInstance: null
-    property var pendingStackAction: null
 
     allowedOrientations: defaultAllowedOrientations
     initialPage: Component {
@@ -37,17 +36,7 @@ ApplicationWindow {
         registry: ActorRegistry
         onOpen: window.openShoppingList(shopping_list_id)
         onReadyChanged: window.importLaunchLink()
-    }
-
-    Connections {
-        target: pageStack
-        onBusyChanged: {
-            if (!pageStack.busy && window.pendingStackAction) {
-                var action = window.pendingStackAction
-                window.pendingStackAction = null
-                action()
-            }
-        }
+        onTriggerFirstTimeRename: window.triggerFirstTimeRename(shopping_list_id)
     }
 
     // This is a bit funky. If the app is launched with a share url, we store
@@ -64,21 +53,34 @@ ApplicationWindow {
     }
 
     function openShoppingList(shoppingListId) {
-        // This can be called when we're in the middle of transitioning from the finished dialog.
-        window.maybeDeferredPageStackAction(function() {
-            pageStack.push(Qt.resolvedUrl("pages/ShoppingListPage.qml"), {
-                "shoppingListId": shoppingListId,
-                "homePage": window.homePageInstance
-            })
+        pageStack.push(Qt.resolvedUrl("pages/ShoppingListPage.qml"), {
+            "shoppingListId": shoppingListId,
+            "homePage": window.homePageInstance
         })
     }
 
-    function maybeDeferredPageStackAction(action) {
-        if (pageStack.busy) {
-            window.pendingStackAction = action
-        } else {
-            action()
+    function triggerFirstTimeRename(shoppingListId) {
+        var dialog = pageStack.push(Qt.resolvedUrl("pages/NameDialog.qml"), {
+            "titleText": Tr.tr("Set list name"),
+            "initialText": "",
+            "label": "Name"
+        })
+        dialog.acceptDestinationAction = PageStackAction.Replace
+        dialog.acceptDestinationProperties = {
+            "shoppingListId": shoppingListId,
+            "homePage": window.homePageInstance,
         }
+        // IMPORTANT: We need to set the destination after setting the
+        // properties, as the page is created as soon as acceptDestination is
+        // set. If the properties are set after, the page will start with an
+        // empty shoppingListId.
+        dialog.acceptDestination = Qt.resolvedUrl("pages/ShoppingListPage.qml")
+        dialog.nameAccepted.connect(function(name) {
+            shoppingListsModel.nameShoppingList(shoppingListId, name)
+        })
+        dialog.onRejected.connect(function() {
+            shoppingListsModel.removeShoppingList(shoppingListId)
+        })
     }
 
     DBusAdaptor {

@@ -46,7 +46,7 @@ Page {
     ShoppingListModel {
         id: shoppingListModel
         registry: ActorRegistry
-        Component.onCompleted: setShoppingListId(root.shoppingListId)
+        shoppingListId: root.shoppingListId
     }
 
     SilicaFlickable {

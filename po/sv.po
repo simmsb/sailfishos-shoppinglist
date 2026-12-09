@@ -68,10 +68,6 @@ msgstr "<namnlös lista>"
 msgid "List deleted"
 msgstr "Listan borttagen"
 
-#: qml/pages/HomePage.qml:120
-msgid "Set list name"
-msgstr ""
-
 #: qml/pages/ImportDialog.qml:18
 msgid "Import"
 msgstr "Importera"
@@ -162,3 +158,7 @@ msgstr "Köpt"
 #: qml/pages/ShoppingListPage.qml:228
 msgid "Completed: %1"
 msgstr "Köpt: %1"
+
+#: qml/root.qml:64
+msgid "Set list name"
+msgstr ""

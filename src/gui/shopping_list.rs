@@ -46,10 +46,8 @@ pub mod qobject {
     unsafe extern "RustQt" {
         #[qobject]
         #[qproperty(*mut ActorRegistry, registry, READ = get_registry, WRITE = set_registry)]
-        #[qproperty(bool, ready, READ = get_ready, NOTIFY)]
         #[qproperty(QString, name, READ, NOTIFY)]
-        #[qproperty(bool, shared, READ, NOTIFY)]
-        #[qproperty(i64, updated_at, cxx_name = "updatedAt", READ, NOTIFY)]
+        #[qproperty(QString, shopping_list_id, cxx_name = "shoppingListId", READ = get_shopping_list_id, WRITE = set_shopping_list_id)]
         #[qproperty(*mut ItemListModel, incomplete_items_model, cxx_name = "incompleteItems", READ = get_incomplete_items_model, CONSTANT)]
         #[qproperty(*mut ItemListModel, completed_items_model, cxx_name = "completedItems", READ = get_completed_items_model, CONSTANT)]
         #[qproperty(QString, share_link, cxx_name = "shareLink", READ, NOTIFY)]
@@ -57,7 +55,10 @@ pub mod qobject {
 
         fn get_registry(self: &ShoppingListModel) -> *mut ActorRegistry;
         unsafe fn set_registry(self: Pin<&mut ShoppingListModel>, registry: *mut ActorRegistry);
-        fn get_ready(self: &ShoppingListModel) -> bool;
+
+        fn get_shopping_list_id(self: &ShoppingListModel) -> QString;
+        fn set_shopping_list_id(self: Pin<&mut ShoppingListModel>, id: &QString);
+
         fn get_incomplete_items_model(self: &ShoppingListModel) -> *mut ItemListModel;
         fn get_completed_items_model(self: &ShoppingListModel) -> *mut ItemListModel;
     }
@@ -172,8 +173,6 @@ pub mod qobject {
     #[auto_cxx_name]
     unsafe extern "RustQt" {
         #[qinvokable]
-        fn set_shopping_list_id(self: Pin<&mut ShoppingListModel>, shopping_list_id: &QString);
-        #[qinvokable]
         fn add_item(self: Pin<&mut ShoppingListModel>, name: &QString);
         #[qinvokable]
         fn mark_item_completed(
@@ -249,12 +248,6 @@ pub struct ShoppingListModelRust {
     synced: Option<ActorRef<SyncedStateMsg>>,
     shopping_list_actor: Option<ActorRef<ShoppingListMsg>>,
 
-    /// A bit of a funny dance, we can't know the shopping list actor until it's
-    /// connected, but Qt is able to call our open() method before that.
-    ///
-    /// So we stash the shopping list id here to use once we're connected.
-    shopping_list_id: Option<ShoppingListId>,
-
     state: Option<ShoppingList>,
 
     // When we remove items by deleting them or clearing completed, we set this
@@ -262,8 +255,7 @@ pub struct ShoppingListModelRust {
     last_items_removed: Vec<ShoppingListItem>,
 
     name: QString,
-    shared: bool,
-    updated_at: i64,
+    shopping_list_id: Option<ShoppingListId>,
 
     incomplete_items: Vec<ShoppingListItem>,
 
@@ -277,7 +269,7 @@ fn decode_id<T: serde::de::DeserializeOwned>(id: &QString, what: &str) -> Option
     match serde_json::from_str(id.to_string().trim()) {
         Ok(id) => Some(id),
         Err(err) => {
-            tracing::warn!("Failed to decode {what} id: {err:?}");
+            tracing::warn!("Failed to decode {what} ({id}) id: {err:?}");
             None
         }
     }
@@ -305,6 +297,20 @@ fn partition_shopping_list_items(
 }
 
 impl ShoppingListModel {
+    fn get_shopping_list_id(&self) -> QString {
+        serde_json::to_string(&self.shopping_list_id)
+            .expect("No shopping list ID somehow?")
+            .into()
+    }
+
+    fn set_shopping_list_id(mut self: Pin<&mut Self>, id: &QString) {
+        // TODO: we'll want to turn these error cases into a toast or something
+        let Some(shopping_list_id) = decode_id(id, "shopping list") else {
+            return;
+        };
+        self.as_mut().rust_mut().shopping_list_id = Some(shopping_list_id);
+    }
+
     fn get_incomplete_items_model(&self) -> *mut ItemListModel {
         self.incomplete_items_model.as_ptr()
     }
@@ -317,16 +323,6 @@ impl ShoppingListModel {
         self.shopping_list_actor
             .clone()
             .expect("Shopping list actor not initialised for shopping list model")
-    }
-
-    #[with_executor]
-    fn set_shopping_list_id(self: Pin<&mut Self>, shopping_list_id: &QString) {
-        tracing::debug!("Opening shopping list {shopping_list_id}");
-        // TODO: we'll want to turn these error cases into a toast or something
-        let Some(shopping_list_id) = decode_id(shopping_list_id, "shopping list") else {
-            return;
-        };
-        self.rust_mut().shopping_list_id = Some(shopping_list_id);
     }
 
     fn refresh(&self) {
@@ -569,9 +565,9 @@ impl ShoppingListModel {
 impl ActorWiringModel for ShoppingListModel {
     fn connect_actors(mut self: Pin<&mut Self>, actors: Arc<Actors>) {
         tracing::debug!("Shopping list actor connecting");
-        let shopping_list_id = self
-            .shopping_list_id
-            .expect("setShoppingListId should've been called");
+        let shopping_list_id = self.shopping_list_id.expect(
+            "Shopping list model doesn't have the ShoppingListID, not sure how that happened?",
+        );
         let synced = actors.synced_state.clone();
         self.as_mut().rust_mut().synced = Some(synced.clone());
         let model = self.model_ref();
