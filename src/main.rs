@@ -32,8 +32,8 @@ mod logging;
 
 fn main() {
     unsafe {
-        // no idea if this helps?
-        std::env::remove_var("QML_DISABLE_DISK_CACHE");
+        // We want our errors to track locations.
+        std::env::set_var("RUST_ERROR_LOCATION", "1");
     }
 
     let filter = EnvFilter::builder().parse_lossy(format!(
