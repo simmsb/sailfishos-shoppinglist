@@ -5942,6 +5942,7 @@ dependencies = [
  "iroh-gossip",
  "iroh-mdns-peer-lookup",
  "iroh-tickets",
+ "itertools 0.15.0",
  "n0-error",
  "n0-future",
  "postcard",

@@ -37,3 +37,4 @@ bilrost = { version = "0.1016.3", default-features = false, features = ["std", "
 fracindex = { version = "0.4.1", features = ["jitter"] }
 smallvec = { version = "1.16.6", features = ["serde"] }
 iroh-mdns-peer-lookup = "0.1.2"
+itertools = "0.15.0"
