@@ -234,8 +234,9 @@ impl Job {
         match self {
             Job::New(name) => {
                 let actor =
-                    call!(synced_state, SyncedStateMsg::CreateShoppingList, name).flatten_call()?;
+                    call!(synced_state, SyncedStateMsg::CreateShoppingList).flatten_call()?;
                 let id = call!(actor, ShoppingListMsg::GetId).map_err(|err| anyerr!("{err}"))?;
+                call!(synced_state, SyncedStateMsg::RenameShoppingList, id, name).flatten_call()?;
                 Ok(Outcome {
                     output: vec![format!("created {id}")],
                     effect: Effect::Open(id),
