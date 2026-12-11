@@ -3,8 +3,7 @@ use std::{collections::BTreeMap, time::Duration};
 use chrono::{DateTime, Utc};
 use iroh_blobs::Hash;
 use iroh_docs::store::Query;
-use itertools::Itertools;
-use n0_error::{Result, StackResultExt, StdResultExt as _};
+use n0_error::{AnyError, Result, StackResultExt, StdResultExt as _};
 use n0_future::{BufferedStreamExt, StreamExt};
 
 use crate::models::{ShoppingListItem, ShoppingListItemId, ShoppingListItemIndex};
@@ -101,11 +100,9 @@ impl ShoppingListDB {
         content_hash: Hash,
     ) -> Result<bytes::Bytes, iroh_blobs::api::ExportBaoError> {
         for _ in 0..10 {
-            match self.blobs.get_bytes(content_hash).await {
-                Ok(bytes) => return Ok(bytes),
-                Err(err) if is_transient_export_error(&err) => {}
-                Err(err) => return Err(err),
-            };
+            if let Ok(bytes) = self.blobs.get_bytes(content_hash).await {
+                return Ok(bytes);
+            }
 
             tracing::trace!("Getting blob failed, retrying in 10ms");
             tokio::time::sleep(Duration::from_millis(10)).await;
@@ -114,122 +111,87 @@ impl ShoppingListDB {
         self.blobs.get_bytes(content_hash).await
     }
 
+    #[tracing::instrument(skip(self))]
+    async fn get_last_known_value_of_key(&self, key: &[u8]) -> Result<bytes::Bytes> {
+        let q = Query::all().key_exact(&key).build();
+
+        let results: Vec<(u64, Hash)> = self
+            .doc
+            .get_many(q)
+            .await?
+            .map(async |entry| {
+                let entry = entry?;
+
+                entry.validate_empty().anyerr()?;
+
+                if entry.content_len() == 0 {
+                    return Ok(None);
+                }
+
+                Ok::<_, AnyError>(Some((entry.timestamp(), entry.content_hash())))
+            })
+            .buffered_unordered(10)
+            .filter_map(|x| x.transpose())
+            .try_collect()
+            .await?;
+
+        let Some((_, content_hash)) = results.into_iter().max_by_key(|(ts, _)| *ts) else {
+            n0_error::bail_any!("Key exists but no keys? {key:?}");
+        };
+
+        for _ in 0..10 {
+            if let Ok(bytes) = self.blobs.get_bytes(content_hash).await {
+                return Ok(bytes);
+            }
+
+            tracing::trace!("Getting blob failed, retrying in 10ms");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+
+        self.blobs.get_bytes(content_hash).await.anyerr()
+    }
+
     /// Read values with a prefix. If we find keys for which decode fails, we
-    /// delete them and try again. Somehow iroh can put us in a state where a
-    /// key exists but a blob doesn't :(
+    /// try to read the last known value. Somehow iroh can put us in a state
+    /// where a key exists but a blob doesn't :(
     async fn read_and_try_to_unfuck_prefixed_values<V: bilrost::OwnedMessage + std::fmt::Debug>(
         &self,
         key_prefix: &str,
     ) -> Result<Vec<V>> {
-        for _ in 0..10 {
-            enum FuckedOrFine<T> {
-                ThisKeyWasFucked {
-                    key: Vec<u8>,
-                    err: iroh_blobs::api::ExportBaoError,
-                },
-                AllGood(T),
-            }
+        let q = Query::single_latest_per_key()
+            .key_prefix(key_prefix.as_bytes())
+            .include_empty();
 
-            let q = Query::single_latest_per_key()
-                .key_prefix(key_prefix.as_bytes())
-                .include_empty();
+        self.doc
+            .get_many(q)
+            .await?
+            .map(async |entry| {
+                let entry = entry?;
 
-            let results: Vec<FuckedOrFine<V>> = self
-                .doc
-                .get_many(q)
-                .await?
-                .map(async |entry| {
-                    let entry = entry?;
+                entry.validate_empty().anyerr()?;
 
-                    entry.validate_empty().anyerr()?;
-
-                    if entry.content_len() == 0 {
-                        return Ok(None);
-                    }
-
-                    let bytes = match self.get_blob_bytes_with_retries(entry.content_hash()).await {
-                        Ok(bytes) => bytes,
-                        Err(err) => {
-                            return Ok(Some(FuckedOrFine::ThisKeyWasFucked {
-                                key: entry.key().to_vec(),
-                                err,
-                            }));
-                        }
-                    };
-
-                    V::decode(bytes)
-                        .anyerr()
-                        .map(|x| Some(FuckedOrFine::AllGood(x)))
-                })
-                .buffered_unordered(10)
-                .filter_map(|x| x.transpose())
-                .try_collect()
-                .await?;
-
-            let (fucked_keys, fine_values): (Vec<_>, Vec<_>) =
-                results.into_iter().partition_map(|x| match x {
-                    FuckedOrFine::ThisKeyWasFucked { key, err } => {
-                        itertools::Either::Left((key, err))
-                    }
-                    FuckedOrFine::AllGood(x) => itertools::Either::Right(x),
-                });
-
-            if fucked_keys.is_empty() {
-                return Ok(fine_values);
-            }
-
-            tracing::error!("Some keys link to blobs we can't decode. Attempting to recover.");
-
-            for (key, err) in fucked_keys {
-                tracing::error!("We got a fucked key: {key:?}, with the reason: {err:?}");
-
-                let q: Query = Query::all().key_exact(&key).build();
-
-                let all = self
-                    .doc
-                    .get_many(q)
-                    .await?
-                    .then(async |entry: Result<iroh_docs::Entry, _>| {
-                        let entry = entry.ok()?;
-
-                        entry.validate_empty().ok()?;
-
-                        if entry.content_len() == 0 {
-                            return None;
-                        }
-
-                        let key_date = entry.timestamp();
-
-                        let bytes = self
-                            .get_blob_bytes_with_retries(entry.content_hash())
-                            .await
-                            .ok()?;
-
-                        let value = V::decode(bytes).ok()?;
-
-                        Some((key_date, value))
-                    })
-                    .filter_map(|x| x)
-                    .collect::<Vec<_>>()
-                    .await;
-
-                let last_working_for_key = all.into_iter().max_by_key(|(ts, _)| *ts);
-
-                if let Some((_, last_working_value)) = last_working_for_key {
-                    tracing::warn!("Restoring key {key:?} to value: {last_working_value:?}");
-                    self.doc
-                        .set_bytes(self.author, key, last_working_value.encode_to_vec())
-                        .await?;
-                } else {
-                    tracing::warn!("No prior working key for {key:?}, therefore we're deleting it");
-                    self.doc.del(self.author, key).await?;
+                if entry.content_len() == 0 {
+                    return Ok(None);
                 }
-            }
 
-            tracing::debug!("Tried to unfuck keys, trying again now");
-        }
+                let bytes = match self.get_blob_bytes_with_retries(entry.content_hash()).await {
+                    Ok(bytes) => bytes,
+                    Err(err) => self
+                        .get_last_known_value_of_key(entry.key())
+                        .await
+                        .with_context(|_| {
+                            format!(
+                                "Initially failed to get the value for this key with error: {err:?}"
+                            )
+                        })?,
+                };
 
-        n0_error::bail_any!("Too many fucked keys :/")
+                V::decode(bytes).anyerr().map(|x| Some(x))
+            })
+            .buffered_unordered(10)
+            .filter_map(|x| x.transpose())
+            .try_collect()
+            .await
     }
 
     pub async fn read_shopping_list(&self) -> Result<ShoppingList> {
@@ -358,27 +320,4 @@ pub struct MetaRow {
 
     // I don't really have a good provision for schema updates yet, this'll have to do for now
     pub version: u32,
-}
-
-fn is_transient_export_error(err: &iroh_blobs::api::ExportBaoError) -> bool {
-    use std::error::Error;
-    use std::io;
-
-    let mut current: Option<&(dyn Error + 'static)> = Some(err);
-    while let Some(src) = current {
-        if let Some(io_err) = src.downcast_ref::<io::Error>() {
-            match io_err.kind() {
-                io::ErrorKind::Interrupted
-                | io::ErrorKind::WouldBlock
-                | io::ErrorKind::TimedOut
-                | io::ErrorKind::WriteZero
-                | io::ErrorKind::NotFound => return true,
-                io::ErrorKind::PermissionDenied => return false,
-                _ => {}
-            }
-        }
-        current = src.source();
-    }
-
-    false
 }
