@@ -1,3 +1,10 @@
+# 0.1.6
+
+- Added some logic to work around the possibility that a key appears in the 
+  iroh kv store before the blob is synced, by reading the last working key when
+  a blob fails to load. This seems to happen often if one device updates a list 
+  item on an unreliable network, and then goes offline before it can write the blob.
+
 # 0.1.5
 
 - Fix the private key of an endpoint resetting every time. In 0.1.3 this

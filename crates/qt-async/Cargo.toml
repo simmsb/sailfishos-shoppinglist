@@ -7,7 +7,7 @@ publish = false
 links = "qt-async"
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 cxx = "1"
 cxx-qt = "0.10"
 tracing = "0.1"

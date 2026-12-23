@@ -31,12 +31,12 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "chrono"] }
 sailors = { path = "vendor/sailors" }
 tokio = { version = "1", features = ["rt", "sync", "time"] }
 etcetera = "0.11"
-serde = { version = "1.0.229", features = ["derive"] }
-uuid = { version = "1.29.3", features = ["v4"] }
+serde = { version = "1.0.230", features = ["derive"] }
+uuid = { version = "1.30.0", features = ["v4"] }
 n0-error = { version = "1.0.3", features = ["anyhow"] }
-chrono = "0.4.45"
+chrono = "0.4.46"
 tokio-stream = { version = "0.1.19", features = ["sync"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 ractor = { version = "0.16", features = ["actor-macros", "message_span_propogation"] }
 itertools = "0.15.0"
 list-patch = { path = "crates/list-patch" }
@@ -44,7 +44,7 @@ fracindex = { version = "0.4.1", features = ["jitter"] }
 
 [build-dependencies]
 cxx-qt-build = "0.10"
-walkdir = "2.5.0"
+walkdir = "2.5.1"
 cargo_metadata = "0.23"
 minijinja = { version = "3.1", features = ["json", "serde"] }
 serde = { version = "1", features = ["derive"] }
