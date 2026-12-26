@@ -47,8 +47,6 @@ in
   };
 
   enterShell = ''
-    export RUSTFLAGS="--remap-path-prefix src/=/src --remap-path-prefix ${config.env.DEVENV_ROOT}=/ --remap-path-prefix $HOME=~"
-
     eval "$(cargo metadata --manifest-path "$DEVENV_ROOT/Cargo.toml" --no-deps --format-version 1 \
       | jq -r '.metadata.sailjail | "export SAILJAIL_ORGANIZATION=\(.organization | @sh) SAILJAIL_APPLICATION=\(.application | @sh)"')"
 

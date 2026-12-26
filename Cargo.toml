@@ -72,6 +72,7 @@ codegen-units = 1
 strip = true
 opt-level = 3
 lto = "fat"
+trim-paths = "object"
 
 # We don't get good backtraces anyway as we're crossing C++ FFI all the time.
 panic = "abort"
