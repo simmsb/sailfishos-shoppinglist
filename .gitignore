@@ -13,3 +13,4 @@
 /qml/generated
 
 .debug-console-state/
+/repro
