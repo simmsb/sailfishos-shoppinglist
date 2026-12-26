@@ -99,7 +99,7 @@ impl ShoppingListDB {
         &self,
         content_hash: Hash,
     ) -> Result<bytes::Bytes, iroh_blobs::api::ExportBaoError> {
-        for _ in 0..10 {
+        for _ in 0..2 {
             if let Ok(bytes) = self.blobs.get_bytes(content_hash).await {
                 return Ok(bytes);
             }
@@ -112,13 +112,10 @@ impl ShoppingListDB {
     }
 
     #[tracing::instrument(skip(self))]
-    async fn get_last_known_value_of_key(
-        &self,
-        key: &[u8],
-    ) -> Result<Option<bytes::Bytes>> {
+    async fn get_last_known_value_of_key(&self, key: &[u8]) -> Result<Option<bytes::Bytes>> {
         let q = Query::all().key_exact(&key).build();
 
-        let mut results: Vec<(u64, Hash)> = self
+        let results: Vec<(u64, bytes::Bytes)> = self
             .doc
             .get_many(q)
             .await?
@@ -131,20 +128,19 @@ impl ShoppingListDB {
                     return Ok(None);
                 }
 
-                Ok::<_, AnyError>(Some((entry.timestamp(), entry.content_hash())))
+                if let Ok(bytes) = self.get_blob_bytes_with_retries(entry.content_hash()).await {
+                    return Ok::<_, AnyError>(Some((entry.timestamp(), bytes)));
+                }
+
+                Ok::<_, AnyError>(None)
             })
             .buffered_unordered(10)
             .filter_map(|x| x.transpose())
             .try_collect()
             .await?;
 
-        // Each author has their own entry for a key, so an older one may still be readable.
-        results.sort_unstable_by_key(|(ts, _)| std::cmp::Reverse(*ts));
-
-        for (_, content_hash) in results {
-            if let Ok(bytes) = self.get_blob_bytes_with_retries(content_hash).await {
-                return Ok(Some(bytes));
-            }
+        if let Some((_, bytes)) = results.into_iter().max_by_key(|(ts, _)| *ts) {
+            return Ok(Some(bytes));
         }
 
         Ok(None)
@@ -177,10 +173,7 @@ impl ShoppingListDB {
                     Ok(bytes) => bytes,
                     Err(err) => {
                         let key = entry.key();
-                        let Some(bytes) = self
-                            .get_last_known_value_of_key(key)
-                            .await?
-                        else {
+                        let Some(bytes) = self.get_last_known_value_of_key(key).await? else {
                             tracing::warn!("Skipping key {key:?}, no readable value: {err:?}");
                             return Ok(None);
                         };

@@ -373,6 +373,8 @@ impl SyncedStateActor {
             .get(&id)
             .and_then(|i| i.actor.as_ref())
         {
+            tracing::debug!("Using a shopping list which was already open");
+
             if let Some(ticket) = ticket {
                 call!(existing, |reply| ShoppingListMsg::AddTicket(ticket, reply))
                     .flatten_call()?;
